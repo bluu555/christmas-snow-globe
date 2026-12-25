@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>圣诞魔法水晶球 · Christmas Snow Globe</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='28' r='22' fill='%23162447' stroke='%23e8c574' stroke-width='3'/%3E%3Cpolygon points='32,12 22,34 42,34' fill='%232d6a4f'/%3E%3Ccircle cx='32' cy='11' r='2.5' fill='%23ffd166'/%3E%3Crect x='16' y='47' width='32' height='10' rx='3' fill='%235c3a21' stroke='%23d4a853' stroke-width='2'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="canvas-container" aria-label="3D 圣诞魔法水晶球画布"></div>
+
+    <!-- Subtle top-left title & hint -->
+    <header class="hud-top ui-chrome" id="hud-top">
+      <div class="brand-badge">
+        <span class="brand-star" aria-hidden="true">✦</span>
+        <div>
+          <h1 class="brand-title">Winter Snow Globe</h1>
+          <p class="brand-sub" id="hint-text">拖拽旋转 · 点击底座发条或球内彩蛋 · 晃动起雪</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-pill" id="btn-customize" title="刻字与分享">
+          <span class="btn-icon">✎</span>
+          <span class="btn-label">刻字分享</span>
+        </button>
+        <button class="icon-pill" id="btn-zen" title="纯净观赏模式 (H)">
+          <span class="btn-icon">◎</span>
+          <span class="btn-label">纯净模式</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating blessing / easter egg card -->
+    <div class="blessing-toast" id="blessing-toast" role="status" aria-live="polite">
+      <div class="blessing-tag" id="blessing-tag">✦ 圣诞祝福签</div>
+      <p class="blessing-body" id="blessing-body"></p>
+      <button class="blessing-close" id="blessing-close" aria-label="关闭">×</button>
+    </div>
+
+    <!-- Subtle interaction badge -->
+    <div class="mini-status" id="mini-status" aria-live="polite"></div>
+
+    <!-- Bottom floating glass control dock -->
+    <nav class="control-dock ui-chrome" id="control-dock" aria-label="水晶球控制栏">
+      <!-- Shake -->
+      <button class="dock-btn dock-btn-primary" id="btn-shake" title="摇晃水晶球 (Space)">
+        <span class="dock-icon">❄</span>
+        <span class="dock-text">摇晃起雪</span>
+      </button>
+
+      <div class="dock-divider"></div>
+
+      <!-- Music box + track -->
+      <div class="dock-group">
+        <button class="dock-btn" id="btn-music" title="播放/暂停八音盒 (M)">
+          <span class="dock-icon" id="music-icon">♪</span>
+          <span class="dock-text" id="music-label">八音盒</span>
+        </button>
+        <button class="dock-btn dock-btn-compact" id="btn-track" title="切换圣诞曲目">
+          <span class="dock-text" id="track-name">平安夜</span>
+          <span class="dock-chevron">↻</span>
+        </button>
+        <button class="dock-btn dock-btn-compact" id="btn-fire" title="壁炉白噪音">
+          <span class="dock-icon">🔥</span>
+          <span class="dock-text">炉火</span>
+        </button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <!-- Lighting Moods -->
+      <div class="dock-group mood-switcher" role="radiogroup" aria-label="光影氛围">
+        <button class="mood-chip active" data-mood="warm" title="暖冬雪夜">
+          <span class="mood-dot mood-dot-warm"></span>暖冬夜
+        </button>
+        <button class="mood-chip" data-mood="aurora" title="极光幻境">
+          <span class="mood-dot mood-dot-aurora"></span>极光
+        </button>
+        <button class="mood-chip" data-mood="vintage" title="复古圣诞红">
+          <span class="mood-dot mood-dot-vintage"></span>复古红
+        </button>
+      </div>
+
+      <div class="dock-divider hide-sm"></div>
+
+      <!-- Snow density -->
+      <label class="snow-slider-wrap hide-sm" title="调节飘雪密度">
+        <span class="slider-label">雪量</span>
+        <input type="range" id="snow-density" min="0.25" max="1.8" step="0.05" value="1.0" />
+      </label>
+    </nav>
+
+    <!-- Whisper-quiet restore button in Zen mode -->
+    <button class="zen-restore-btn" id="btn-zen-restore" title="退出纯净模式 (H / Esc)">
+      显示控制栏
+    </button>
+
+    <!-- Engraving & Sharing Modal -->
+    <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-header">
+          <h2 id="modal-title">定制你的专属水晶球</h2>
+          <button class="modal-close" id="modal-close" aria-label="关闭弹窗">×</button>
+        </div>
+        <p class="modal-desc">修改底座黄铜铭牌刻字与礼物盒里的隐藏祝福，生成专属链接送给想祝福的人。</p>
+
+        <div class="form-field">
+          <label for="input-plaque">底座黄铜铭牌刻字（支持中英文）</label>
+          <input
+            type="text"
+            id="input-plaque"
+            maxlength="28"
+            placeholder="Merry Christmas 2026"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="input-wish">藏在礼物盒里的专属祝福（留空则随机展示暖心祝福）</label>
+          <textarea
+            id="input-wish"
+            rows="3"
+            maxlength="120"
+            placeholder="例如：愿这个冬夜的每一片雪花，都替我向你说一声圣诞快乐 ✨"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-secondary" id="btn-apply-custom">应用预览</button>
+          <button class="btn-primary" id="btn-copy-share">复制专属分享链接</button>
+        </div>
+        <p class="share-feedback" id="share-feedback" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
